@@ -40,6 +40,29 @@ public class PerfilBO {
         }
     }
 
+    /**
+     * CU-05: suma una partida jugada al perfil y, si la ganó, también una
+     * ganada. Devuelve el perfil ya actualizado.
+     */
+    public PerfilDTO registrarPartida(String nombre, boolean gano) throws NegocioException {
+        try {
+            dao.registrarPartida(nombre, gano);
+            return consultar(nombre);
+        } catch (PersistenciaException e) {
+            throw new NegocioException("No se pudieron guardar las estadísticas de " + nombre, e);
+        }
+    }
+
+    /** El perfil guardado con ese nombre. */
+    public PerfilDTO consultar(String nombre) throws NegocioException {
+        try {
+            return dao.buscarPorNombre(nombre).map(PerfilBO::aDTO)
+                    .orElseThrow(() -> new NegocioException("No existe el perfil de " + nombre, null));
+        } catch (PersistenciaException e) {
+            throw new NegocioException("No se pudo leer el perfil de " + nombre, e);
+        }
+    }
+
     private static PerfilDTO aDTO(PerfilEntidad entidad) {
         return new PerfilDTO(entidad.nombre(), ColorJugador.valueOf(entidad.colorPreferido()), entidad.avatar(),
                 entidad.partidasJugadas(), entidad.partidasGanadas());

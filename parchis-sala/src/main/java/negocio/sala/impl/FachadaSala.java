@@ -37,6 +37,8 @@ public class FachadaSala implements IFachadaSala {
 
     public static final String SOLICITUD_REGISTRO = "SolicitudRegistro";
     public static final String SOLICITUD_LISTO = "SolicitudListo";
+    public static final String SOLICITUD_INICIAR = "SolicitudIniciarPartida";
+    public static final String SOLICITUD_SALIR = "SolicitudSalirSala";
     private static final long ESPERA_SEGUNDOS = 5;
 
     private final EstadoSala estado;
@@ -59,6 +61,8 @@ public class FachadaSala implements IFachadaSala {
         this.validaciones = List.of(new NombreValido(), new SalaConLugar(), new ColorLibre());
         comunicacion.suscribirse(SOLICITUD_REGISTRO, this::aplicarRegistro);
         comunicacion.suscribirse(SOLICITUD_LISTO, this::aplicarListo);
+        comunicacion.suscribirse(SOLICITUD_INICIAR, this::aplicarInicio);
+        comunicacion.suscribirse(SOLICITUD_SALIR, this::aplicarSalida);
     }
 
     @Override
@@ -85,6 +89,34 @@ public class FachadaSala implements IFachadaSala {
             }
         }
         esperar(publicar(SOLICITUD_LISTO, nombre.trim()));
+        return consultarSala();
+    }
+
+    /**
+     * CU-02. Se revisa primero con lo que ya se sabe (aviso inmediato) y luego se
+     * publica: todas las computadoras validan lo mismo en el mismo orden y, si
+     * vale, a todas les llega partidaIniciada con los mismos jugadores.
+     */
+    @Override
+    public SalaDTO iniciarPartida(String nombre) throws SalaException {
+        synchronized (estado) {
+            SalaException rechazo = validarInicio(nombre);
+            if (rechazo != null) {
+                throw rechazo;
+            }
+        }
+        esperar(publicar(SOLICITUD_INICIAR, nombre.trim()));
+        return consultarSala();
+    }
+
+    @Override
+    public SalaDTO salir(String nombre) throws SalaException {
+        synchronized (estado) {
+            if (nombre == null || estado.buscar(nombre) == null) {
+                throw new SalaException(SalaException.Motivo.JUGADOR_NO_REGISTRADO, nombre + " no está en la sala.");
+            }
+        }
+        esperar(publicar(SOLICITUD_SALIR, nombre.trim()));
         return consultarSala();
     }
 
@@ -129,6 +161,55 @@ public class FachadaSala implements IFachadaSala {
                 rechazo = new SalaException(SalaException.Motivo.JUGADOR_NO_REGISTRADO, nombre + " no está en la sala.");
             } else {
                 estado.marcarListo(nombre);
+            }
+        }
+        terminar(evento.getOrigen(), rechazo);
+    }
+
+    /** Las reglas del CU-02: quien la inicia está en la sala, hay al menos 2 y todos están listos. */
+    private SalaException validarInicio(String nombre) {
+        if (nombre == null || estado.buscar(nombre) == null) {
+            return new SalaException(SalaException.Motivo.JUGADOR_NO_REGISTRADO, nombre + " no está en la sala.");
+        }
+        if (estado.cuantos() < JUGADORES_MINIMOS) {
+            return new SalaException(SalaException.Motivo.FALTAN_JUGADORES,
+                    "Se necesitan al menos " + JUGADORES_MINIMOS + " jugadores para iniciar la partida.");
+        }
+        if (!estado.todosListos()) {
+            return new SalaException(SalaException.Motivo.NO_TODOS_LISTOS,
+                    "Todos los jugadores deben confirmar que están listos.");
+        }
+        return null;
+    }
+
+    private void aplicarInicio(MensajeDTO evento) {
+        String nombre = (String) evento.getDatos();
+        SalaException rechazo;
+        SalaDTO jugadores = null;
+        synchronized (estado) {
+            rechazo = validarInicio(nombre);
+            if (rechazo == null) {
+                jugadores = estado.aSalaDTO();
+                estado.reiniciarListos();
+            }
+        }
+        if (jugadores != null) {
+            // Primero la partida: quien arranca su copia del juego lo hace aquí, en el orden del bus.
+            for (ObservadorSala observador : observadores) {
+                observador.partidaIniciada(jugadores);
+            }
+        }
+        terminar(evento.getOrigen(), rechazo);
+    }
+
+    private void aplicarSalida(MensajeDTO evento) {
+        String nombre = (String) evento.getDatos();
+        SalaException rechazo = null;
+        synchronized (estado) {
+            if (estado.buscar(nombre) == null) {
+                rechazo = new SalaException(SalaException.Motivo.JUGADOR_NO_REGISTRADO, nombre + " no está en la sala.");
+            } else {
+                estado.quitar(nombre);
             }
         }
         terminar(evento.getOrigen(), rechazo);

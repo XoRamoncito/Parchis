@@ -51,6 +51,29 @@ public class EstadoSala {
         jugadores.set(jugadores.indexOf(jugador), jugador.comoListo());
     }
 
+    /** Quita al jugador de la sala; su color queda libre. */
+    public void quitar(String nombre) {
+        jugadores.remove(buscar(nombre));
+    }
+
+    public int cuantos() {
+        return jugadores.size();
+    }
+
+    public boolean todosListos() {
+        for (JugadorDTO jugador : jugadores) {
+            if (!jugador.isListo()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Al iniciar una partida nadie queda listo: para la siguiente tendrán que confirmar otra vez. */
+    public void reiniciarListos() {
+        jugadores.replaceAll(j -> new JugadorDTO(j.getNombre(), j.getColor(), j.getAvatar(), false));
+    }
+
     public SalaDTO aSalaDTO() {
         return new SalaDTO(codigo, CAPACIDAD, jugadores);
     }

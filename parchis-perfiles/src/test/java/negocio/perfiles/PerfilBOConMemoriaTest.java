@@ -38,4 +38,21 @@ class PerfilBOConMemoriaTest {
         assertEquals(2, despues.getPartidasJugadas());
         assertEquals(1, despues.getPartidasGanadas());
     }
+
+    @Test
+    void cu05RegistrarPartidaDesdeElNegocioDevuelveElPerfilActualizado() throws NegocioException {
+        PerfilBO bo = new PerfilBO(new PerfilDAOMemoria());
+        bo.obtenerOCrear(new JugadorDTO("Ramon", ColorJugador.ROJO, 1));
+        bo.registrarPartida("Ramon", true);
+        PerfilDTO despues = bo.registrarPartida("Ramon", false);
+        assertEquals(2, despues.getPartidasJugadas());
+        assertEquals(1, despues.getPartidasGanadas());
+        assertEquals(2, bo.consultar("Ramon").getPartidasJugadas());
+    }
+
+    @Test
+    void cu05SinPerfilNoSeRegistraLaPartida() {
+        PerfilBO bo = new PerfilBO(new PerfilDAOMemoria());
+        org.junit.jupiter.api.Assertions.assertThrows(NegocioException.class, () -> bo.registrarPartida("Nadie", true));
+    }
 }

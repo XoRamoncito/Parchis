@@ -113,4 +113,38 @@ class FachadaSalaEnRedTest {
         assertEquals(1, gustavo.consultarSala().getJugadores().size());
         assertTrue(gustavo.consultarSala().getJugadores().get(0).isListo());
     }
+
+    @Test
+    void cu02AlIniciarEnUnaComputadoraLaPartidaEmpiezaEnLasDos() throws Exception {
+        FachadaSala ramon = computadora();
+        FachadaSala gustavo = computadora();
+        List<String> inicios = new CopyOnWriteArrayList<>();
+        for (Object[] c : new Object[][]{{ramon, "en Ramon"}, {gustavo, "en Gustavo"}}) {
+            ((FachadaSala) c[0]).agregarObservador(new negocio.sala.ObservadorSala() {
+                @Override
+                public void salaActualizada(dtos.SalaDTO sala) {
+                }
+
+                @Override
+                public void partidaIniciada(dtos.SalaDTO sala) {
+                    inicios.add(c[1] + ": " + sala.getJugadores().get(0).getNombre() + "," + sala.getJugadores().get(1).getNombre());
+                }
+            });
+        }
+        ramon.registrarJugador(new JugadorDTO("Ramon", ColorJugador.ROJO, 2));
+        esperarHasta(gustavo, 1);
+        gustavo.registrarJugador(new JugadorDTO("Gustavo", ColorJugador.AZUL, 1));
+        ramon.marcarListo("Ramon");
+        gustavo.marcarListo("Gustavo");
+        for (int i = 0; i < 50 && !gustavo.consultarSala().getJugadores().get(0).isListo(); i++) {
+            Thread.sleep(50);
+        }
+        gustavo.iniciarPartida("Gustavo");
+        for (int i = 0; i < 50 && inicios.size() < 2; i++) {
+            Thread.sleep(50);
+        }
+        assertEquals(2, inicios.size());
+        assertTrue(inicios.contains("en Ramon: Ramon,Gustavo"));
+        assertTrue(inicios.contains("en Gustavo: Ramon,Gustavo"));
+    }
 }

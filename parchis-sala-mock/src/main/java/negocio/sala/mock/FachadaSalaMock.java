@@ -64,6 +64,39 @@ public class FachadaSalaMock implements IFachadaSala {
     }
 
     @Override
+    public synchronized SalaDTO iniciarPartida(String nombre) throws SalaException {
+        if (nombre == null || buscar(nombre) == null) {
+            throw new SalaException(SalaException.Motivo.JUGADOR_NO_REGISTRADO, nombre + " no está en la sala.");
+        }
+        if (jugadores.size() < JUGADORES_MINIMOS) {
+            throw new SalaException(SalaException.Motivo.FALTAN_JUGADORES,
+                    "Se necesitan al menos " + JUGADORES_MINIMOS + " jugadores para iniciar la partida.");
+        }
+        for (JugadorDTO jugador : jugadores) {
+            if (!jugador.isListo()) {
+                throw new SalaException(SalaException.Motivo.NO_TODOS_LISTOS,
+                        "Todos los jugadores deben confirmar que están listos.");
+            }
+        }
+        SalaDTO inicio = crearSala();
+        jugadores.replaceAll(j -> new JugadorDTO(j.getNombre(), j.getColor(), j.getAvatar(), false));
+        for (ObservadorSala observador : observadores) {
+            observador.partidaIniciada(inicio);
+        }
+        return avisar();
+    }
+
+    @Override
+    public synchronized SalaDTO salir(String nombre) throws SalaException {
+        JugadorDTO jugador = nombre == null ? null : buscar(nombre);
+        if (jugador == null) {
+            throw new SalaException(SalaException.Motivo.JUGADOR_NO_REGISTRADO, nombre + " no está en la sala.");
+        }
+        jugadores.remove(jugador);
+        return avisar();
+    }
+
+    @Override
     public synchronized SalaDTO consultarSala() {
         return crearSala();
     }

@@ -70,4 +70,58 @@ public abstract class ContratoFachadaSala {
         assertEquals(2, avisos.size());
         assertTrue(avisos.get(1).getJugadores().get(0).isListo());
     }
+
+    @Test
+    void cu02ConTodosListosIniciaLaPartidaConLosJugadoresEnOrden() throws SalaException {
+        IFachadaSala sala = crearFachada();
+        List<SalaDTO> inicios = new ArrayList<>();
+        sala.agregarObservador(new ObservadorSala() {
+            @Override
+            public void salaActualizada(SalaDTO s) {
+            }
+
+            @Override
+            public void partidaIniciada(SalaDTO s) {
+                inicios.add(s);
+            }
+        });
+        sala.registrarJugador(new JugadorDTO("Ramon", ColorJugador.ROJO, 1));
+        sala.registrarJugador(new JugadorDTO("Gustavo", ColorJugador.AZUL, 2));
+        sala.marcarListo("Ramon");
+        sala.marcarListo("Gustavo");
+        SalaDTO despues = sala.iniciarPartida("Gustavo");
+        assertEquals(1, inicios.size());
+        assertEquals("Ramon", inicios.get(0).getJugadores().get(0).getNombre());
+        assertEquals("Gustavo", inicios.get(0).getJugadores().get(1).getNombre());
+        assertTrue(despues.getJugadores().stream().noneMatch(JugadorDTO::isListo));
+    }
+
+    @Test
+    void cu02A1ConUnSoloJugadorNoSeIniciaLaPartida() throws SalaException {
+        IFachadaSala sala = crearFachada();
+        sala.registrarJugador(new JugadorDTO("Ramon", ColorJugador.ROJO, 1));
+        sala.marcarListo("Ramon");
+        SalaException e = assertThrows(SalaException.class, () -> sala.iniciarPartida("Ramon"));
+        assertEquals(SalaException.Motivo.FALTAN_JUGADORES, e.getMotivo());
+    }
+
+    @Test
+    void cu02A2SiAlguienNoEstaListoNoSeIniciaLaPartida() throws SalaException {
+        IFachadaSala sala = crearFachada();
+        sala.registrarJugador(new JugadorDTO("Ramon", ColorJugador.ROJO, 1));
+        sala.registrarJugador(new JugadorDTO("Gustavo", ColorJugador.AZUL, 2));
+        sala.marcarListo("Ramon");
+        SalaException e = assertThrows(SalaException.class, () -> sala.iniciarPartida("Ramon"));
+        assertEquals(SalaException.Motivo.NO_TODOS_LISTOS, e.getMotivo());
+    }
+
+    @Test
+    void alSalirDeLaSalaSuColorQuedaLibre() throws SalaException {
+        IFachadaSala sala = crearFachada();
+        sala.registrarJugador(new JugadorDTO("Ramon", ColorJugador.ROJO, 1));
+        sala.registrarJugador(new JugadorDTO("Gustavo", ColorJugador.AZUL, 2));
+        SalaDTO despues = sala.salir("Ramon");
+        assertEquals(1, despues.getJugadores().size());
+        assertTrue(despues.getColoresLibres().contains(ColorJugador.ROJO));
+    }
 }
