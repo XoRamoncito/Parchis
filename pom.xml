@@ -19,6 +19,8 @@
         <module>parchis-datos</module>
         <module>parchis-perfiles</module>
         <module>parchis-sala</module>
+        <module>parchis-partida-api</module>
+        <module>parchis-partida</module>
         <module>parchis-presentacion</module>
     </modules>
 
