@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>parchis-presentacion</artifactId>
-    <description>Presentación del CU-01 (pantallas y control) con el main y la fábrica. Solo la fábrica usa las implementaciones.</description>
+    <description>Presentación de los cinco casos de uso (pantallas y controles) con el main y la fábrica. Solo la fábrica usa las implementaciones.</description>
 
     <dependencies>
         <dependency>
@@ -27,6 +27,16 @@
         <dependency>
             <groupId>mx.itson</groupId>
             <artifactId>parchis-comunicacion-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>mx.itson</groupId>
+            <artifactId>parchis-partida-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>mx.itson</groupId>
+            <artifactId>parchis-partida</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

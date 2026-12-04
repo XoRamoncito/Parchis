@@ -1,5 +1,5 @@
 @echo off
-rem CU-01 en red (Hito 2B).
+rem Parchis en red (CU-01 a CU-05).
 rem   En la computadora que tendra el bus:   ejecutar-parchis.bat
 rem   En las demas:                         ejecutar-parchis.bat <ip-de-la-computadora-del-bus>
 rem Antes, una sola vez en cada computadora: correr bd\parchis.sql en MySQL y copiar

@@ -24,8 +24,9 @@ import java.awt.RenderingHints;
 
 /**
  * Sala de espera (storyboard 3): el código de la sala, la lista de jugadores
- * con su color y si ya están listos, y el botón "Confirmar estado".
- * "Iniciar partida" es de otro caso de uso y aparece deshabilitado.
+ * con su color y si ya están listos, y los botones "Confirmar estado" e
+ * "Iniciar partida" (CU-02), que se habilita cuando hay al menos 2 jugadores y
+ * todos están listos.
  */
 public class FormSalaEspera extends JFrame {
 
@@ -39,7 +40,13 @@ public class FormSalaEspera extends JFrame {
     public FormSalaEspera(ControlSala control) {
         super("Parchís - Sala de espera");
         this.control = control;
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                control.cerrarSala();
+            }
+        });
 
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(Color.WHITE);
@@ -87,8 +94,8 @@ public class FormSalaEspera extends JFrame {
         btnIniciar.setAlignmentX(Component.CENTER_ALIGNMENT);
         btnIniciar.setEnabled(false);
         btnIniciar.setBackground(new Color(209, 213, 219));
-        btnIniciar.setToolTipText("Caso de uso Iniciar partida (fuera de este caso de uso)");
         btnConfirmar.addActionListener(e -> control.confirmarEstado());
+        btnIniciar.addActionListener(e -> control.iniciarPartida());
         pie.add(btnConfirmar);
         pie.add(Box.createVerticalStrut(8));
         pie.add(btnIniciar);
@@ -109,13 +116,19 @@ public class FormSalaEspera extends JFrame {
             lista.add(fila(jugador, jugador.getNombre().equalsIgnoreCase(miNombre)));
             lista.add(Box.createVerticalStrut(8));
         }
+        boolean yoListo = false;
+        boolean todosListos = sala.getJugadores().size() >= negocio.sala.IFachadaSala.JUGADORES_MINIMOS;
         for (JugadorDTO jugador : sala.getJugadores()) {
-            if (jugador.getNombre().equalsIgnoreCase(miNombre) && jugador.isListo()) {
-                btnConfirmar.setText("Listo");
-                btnConfirmar.setForeground(Estilo.LISTO);
-                btnConfirmar.setEnabled(false);
-            }
+            yoListo |= jugador.getNombre().equalsIgnoreCase(miNombre) && jugador.isListo();
+            todosListos &= jugador.isListo();
         }
+        btnConfirmar.setText(yoListo ? "Listo" : "Confirmar Estado");
+        btnConfirmar.setForeground(yoListo ? Estilo.LISTO : Estilo.TINTA);
+        btnConfirmar.setEnabled(!yoListo);
+        btnIniciar.setEnabled(todosListos);
+        btnIniciar.setBackground(todosListos ? Estilo.TINTA : new Color(209, 213, 219));
+        btnIniciar.setToolTipText(todosListos ? "Empezar la partida con todos los de la sala"
+                : "Se habilita cuando hay al menos 2 jugadores y todos están listos");
         lista.revalidate();
         lista.repaint();
     }
