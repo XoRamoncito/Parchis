@@ -92,5 +92,6 @@ color al mismo tiempo, cada computadora podría ver un ganador distinto. Lo reso
 Las pantallas y los controles solo conocen las interfaces (`IFachadaSala`, `IFachadaPartida` y sus observadores) y los DTOs. `FabricaSubsistemas` es la única
 clase que nombra implementaciones concretas.
 
-El modelo de StarUML está en `modelo/ParchisEnRed_CU01_Equipo3.mdj` (análisis actualizado, diseño de cada subsistema con sus
-secuencias y la vista de componentes). El código de la Unidad I quedó en la etiqueta `unidad-1`.
+El modelo de StarUML con las 4+1 vistas está en `modelo/ParchisEnRed_Equipo3.mdj`: casos de uso, análisis de los cinco
+casos de uso, diseño de cada subsistema con sus secuencias, componentes y despliegue. `modelo/ParchisEnRed_CU01_Equipo3.mdj`
+es la versión de los hitos 2A y 2B. El código de la Unidad I quedó en la etiqueta `unidad-1`.
